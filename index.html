@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>Sitting Bull Auto Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark">SB</div>
+    <div><strong>SITTING BULL</strong><small>AUTO STUDIO</small></div>
+    <span class="status">STARTER VERSION</span>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <p class="eyebrow">YOUR YOUTUBE WORKSPACE</p>
+      <h1>Create your next video.</h1>
+      <p class="sub">Plan a video for your channel, generate a ready-to-edit script, and save your production notes.</p>
+    </section>
+
+    <section class="panel">
+      <div class="section-head"><div><p class="eyebrow">01 / VIDEO BRIEF</p><h2>What should we make?</h2></div></div>
+      <label for="topic">Video topic</label>
+      <input id="topic" maxlength="180" placeholder="Example: 7 unbelievable facts about ancient America">
+      <div class="two">
+        <div><label for="kind">Video format</label><select id="kind"><option value="short">YouTube Short (under 60 sec)</option><option value="long">Long video (about 5 min)</option></select></div>
+        <div><label for="language">Script language</label><select id="language"><option value="English">English (US audience)</option><option value="Bangla">Bangla</option></select></div>
+      </div>
+      <label for="tone">Style</label>
+      <select id="tone"><option>Curious and exciting</option><option>Documentary</option><option>Funny and energetic</option><option>Educational and clear</option></select>
+      <button id="generate" class="primary">Generate video script</button>
+      <p id="notice" class="notice" aria-live="polite">This starter creates a script and production plan. It does not render or publish a video yet.</p>
+    </section>
+
+    <section class="panel output" id="outputPanel">
+      <div class="section-head"><div><p class="eyebrow">02 / YOUR DRAFT</p><h2>Video script</h2></div><span class="pill">EDITABLE</span></div>
+      <div id="empty" class="empty">Your script will appear here after you enter a topic.</div>
+      <div id="result" hidden>
+        <div class="meta" id="meta"></div>
+        <label for="script">Script (you can edit this)</label>
+        <textarea id="script" rows="15"></textarea>
+        <div class="actions"><button id="copy" class="secondary">Copy script</button><button id="download" class="secondary">Download .txt</button></div>
+        <label for="title">Suggested YouTube title</label>
+        <input id="title">
+        <label for="description">Video description</label>
+        <textarea id="description" rows="4"></textarea>
+        <label for="tags">Suggested tags</label>
+        <input id="tags">
+      </div>
+    </section>
+
+    <section class="panel">
+      <p class="eyebrow">03 / PUBLISHING CHECKLIST</p>
+      <h2>Before publishing</h2>
+      <ul class="checklist">
+        <li>Review facts, names, and copyright status.</li>
+        <li>Add your own or properly licensed visuals and audio.</li>
+        <li>Check the title, thumbnail, description, and audience setting.</li>
+        <li>Upload through YouTube Studio and confirm visibility.</li>
+      </ul>
+      <div class="warning"><strong>Automatic posting is not connected yet.</strong> YouTube requires an approved Google OAuth setup and secure credentials. Never paste API secrets into a public GitHub repository.</div>
+    </section>
+    <footer>© Sitting Bull Auto Studio · Starter project</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
