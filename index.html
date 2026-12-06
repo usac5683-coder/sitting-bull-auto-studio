@@ -22,6 +22,15 @@
         <label class="dropzone" id="dropzone" for="videoFile"><input id="videoFile" type="file" accept="video/*"><span class="upload-icon">↑</span><b>Choose a video or drop it here</b><small>MP4, MOV, WebM · Processed in your browser</small></label>
         <div class="url-row"><span class="link-icon">↗</span><input id="youtubeUrl" type="url" placeholder="Paste a YouTube link (direct import coming later)" aria-label="YouTube URL"><button id="urlInfo" class="btn subtle">Info</button></div><p id="sourceMessage" class="hint">Your video stays on this device. No upload to a server.</p>
       </article>
+      <article class="panel live-panel">
+        <div class="panel-title"><div><span class="step">LIVE</span><div><h2>YouTube Live Clipper</h2><p>লাইভ চলার সময় ক্লিপ তৈরির জন্য</p></div></div><span class="tag">BETA SETUP</span></div>
+        <label class="field-label" for="liveUrl">YouTube Live link</label>
+        <div class="url-row live-url-row"><input id="liveUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." aria-label="YouTube Live link"><button id="checkLiveBtn" class="btn secondary" type="button">Check link</button></div>
+        <label class="live-consent"><input id="livePermission" type="checkbox"> এই লাইভ ভিডিওটি ব্যবহার/ক্লিপ করার অনুমতি আমার আছে</label>
+        <button id="startLiveBtn" class="btn primary" type="button">▶ Start Live Clipping</button>
+        <p id="liveStatus" class="live-status" role="status" aria-live="polite">লিংক যাচাই করে পরবর্তী সেটআপ দেখো। এখনো লাইভ ভিডিও সংগ্রহ বা ক্লিপ তৈরির সার্ভার যুক্ত হয়নি।</p>
+        <p class="fine-print">নোট: এই স্ক্রিনটি প্রস্তুতিমূলক UI। YouTube লাইভ সরাসরি পড়া, AI দিয়ে মুহূর্ত শনাক্ত করা এবং ক্লিপ রপ্তানির জন্য অনুমোদিত ভিডিও ইনপুট ও আলাদা প্রসেসিং সার্ভার প্রয়োজন।</p>
+      </article>
       <article class="panel editor-panel">
         <div class="panel-title"><div><span class="step">02</span><div><h2>Choose your clip</h2><p>Set the start and end time manually</p></div></div><span class="tag" id="durationTag">NO VIDEO</span></div>
         <div class="video-stage" id="videoStage"><video id="sourceVideo" playsinline controls></video><div class="stage-empty" id="stageEmpty"><span>▶</span><b>Your video preview</b><small>Upload a video to begin editing</small></div></div>
