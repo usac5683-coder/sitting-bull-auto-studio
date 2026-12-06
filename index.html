@@ -29,8 +29,10 @@
         <label class="live-consent"><input id="livePermission" type="checkbox"> এই লাইভ ভিডিওটি ব্যবহার/ক্লিপ করার অনুমতি আমার আছে</label>
         <button id="resetLiveKeyBtn" class="btn subtle" type="button">Reset / ভুল API Key মুছুন</button>
         <button id="startLiveBtn" class="btn primary" type="button">▶ Start Live Clipping</button>
+        <button id="stopLiveBtn" class="btn secondary" type="button" disabled>■ Stop Live Clipping</button>
         <p id="liveStatus" class="live-status" role="status" aria-live="polite">Backend যুক্ত আছে। YouTube Live link দিয়ে Check link চাপ, তারপর Start Live Clipping।</p>
-        <p class="fine-print">নোট: সার্ভার লাইভ থেকে প্রতি ৬০ সেকেন্ডে একটি করে ক্লিপ বানায়। এটি এখনো AI দিয়ে সেরা মুহূর্ত বাছাই করে না। নিজের বা অনুমতিপ্রাপ্ত লাইভেই ব্যবহার কর।</p>
+        <div id="liveClips" class="live-clips" aria-live="polite"></div>
+        <p class="fine-print">নোট: সার্ভার লাইভ থেকে প্রতি ২২ সেকেন্ডে একটি করে ক্লিপ বানানোর চেষ্টা করে। এটি এখনো AI দিয়ে সেরা মুহূর্ত বাছাই করে না। নিজের বা অনুমতিপ্রাপ্ত লাইভেই ব্যবহার কর।</p>
       </article>
       <article class="panel editor-panel">
         <div class="panel-title"><div><span class="step">02</span><div><h2>Choose your clip</h2><p>Set the start and end time manually</p></div></div><span class="tag" id="durationTag">NO VIDEO</span></div>
