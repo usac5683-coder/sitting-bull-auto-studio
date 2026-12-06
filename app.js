@@ -1,32 +1,44 @@
-const $ = (id) => document.getElementById(id);
-function makeScript(topic, format, language, tone) {
-  const short = format === "short";
-  if (language === "Bangla") {
-    return short
-      ? `শিরোনাম: ${topic}\n\n[হুক — ০–৩ সেকেন্ড]\nআপনি কি জানেন ${topic} সম্পর্কে এমন একটি বিষয় আছে, যা আপনাকে অবাক করবে?\n\n[মূল কথা — ৩–৪৫ সেকেন্ড]\nআজকের ভিডিওতে আমরা ${topic} নিয়ে সহজভাবে জানব। প্রথমে বিষয়টির পেছনের গল্পটি বুঝে নেওয়া যাক। এরপর সবচেয়ে গুরুত্বপূর্ণ তথ্যটি হলো—এ বিষয়ে নির্ভরযোগ্য তথ্য যাচাই করা জরুরি।\n\n[শেষ — ৪৫–৬০ সেকেন্ড]\nআপনার কী মনে হয়? কমেন্টে জানান, আর এমন ভিডিও পেতে Sitting Bull সাবস্ক্রাইব করুন।`
-      : `শিরোনাম: ${topic}\n\n[INTRO]\nআজকের ভিডিওতে স্বাগতম। আজ আমরা ${topic} নিয়ে বিস্তারিত আলোচনা করব।\n\n[SECTION 1 — পরিচিতি]\nপ্রথমে বিষয়টির প্রেক্ষাপট ও মূল ধারণা বুঝে নেওয়া যাক।\n\n[SECTION 2 — মূল আলোচনা]\n${topic} সম্পর্কে কয়েকটি গুরুত্বপূর্ণ দিক আছে। প্রতিটি তথ্য প্রকাশের আগে নির্ভরযোগ্য উৎস দিয়ে যাচাই করুন এবং প্রয়োজন হলে স্ক্রিনে উৎস দেখান।\n\n[SECTION 3 — কেন গুরুত্বপূর্ণ]\nএই বিষয়টি আমাদের কী শেখায়, সেটি ভেবে দেখা দরকার।\n\n[OUTRO]\nভিডিওটি ভালো লাগলে লাইক দিন, মতামত কমেন্ট করুন এবং Sitting Bull সাবস্ক্রাইব করুন।`;
-  }
-  return short
-    ? `TITLE: ${topic}\n\n[HOOK — 0–3 sec]\nWhat if I told you there is something surprising about ${topic}?\n\n[MAIN — 3–45 sec]\nHere is what you need to know. Start with the key background, then reveal the most interesting verified detail about ${topic}. Keep each sentence short and pair it with a clear visual.\n\n[PAYOFF — 45–55 sec]\nThat is the detail most people miss.\n\n[CTA — 55–60 sec]\nWhat do you think? Comment below and subscribe to Sitting Bull for more.`
-    : `TITLE: ${topic}\n\n[INTRO — 0:00–0:30]\nWelcome to Sitting Bull. Today, we are exploring ${topic}. By the end, you will understand the key story and why it matters.\n\n[CHAPTER 1 — BACKGROUND]\nSet the scene. Explain the essential context in simple language. Introduce the people, place, or idea involved.\n\n[CHAPTER 2 — THE MAIN STORY]\nWalk through the most important points about ${topic}. Use specific facts, dates, and examples only after checking reliable sources.\n\n[CHAPTER 3 — WHY IT MATTERS]\nExplain what viewers should take away and what is still uncertain or debated.\n\n[OUTRO]\nIf you enjoyed this video, like it, share your thoughts in the comments, and subscribe to Sitting Bull for more.`;
+const $=id=>document.getElementById(id);
+const video=$('sourceVideo'),canvas=$('previewCanvas'),ctx=canvas.getContext('2d');
+let videoUrl='',duration=0,raf=0,exporting=false;
+const fmt=s=>{s=Math.max(0,Number(s)||0);const m=Math.floor(s/60),sec=Math.floor(s%60);return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')};
+function range(){const a=Number($('startRange').value),b=Number($('endRange').value);$('startLabel').textContent=fmt(a);$('endLabel').textContent=fmt(b);$('startNumber').value=a.toFixed(1);$('endNumber').value=b.toFixed(1);$('clipLength').textContent=Math.max(0,b-a).toFixed(1)+' sec';}
+function drawFrame(target=ctx,w=canvas.width,h=canvas.height){
+ if(!video.videoWidth||!video.videoHeight)return;
+ const scale=Math.max(w/video.videoWidth,h/video.videoHeight),sw=w/scale,sh=h/scale,sx=(video.videoWidth-sw)/2,sy=(video.videoHeight-sh)/2;
+ target.drawImage(video,sx,sy,sw,sh,0,0,w,h);
 }
-function slug(s){return s.trim().replace(/[<>]/g,"").slice(0,90)}
-$("generate").addEventListener("click",()=>{
-  const topic=slug($("topic").value);
-  if(!topic){$("notice").textContent="Please enter a video topic first."; $("topic").focus(); return;}
-  const format=$("kind").value, language=$("language").value, tone=$("tone").value;
-  $("script").value=makeScript(topic,format,language,tone);
-  $("title").value=(format==="short"?"You Won't Believe This: ":"The Story Behind ")+topic;
-  $("description").value=`Explore ${topic} with Sitting Bull.\n\nThis video is for educational and entertainment purposes. Please check the sources mentioned in the video for further reading.\n\nSubscribe to Sitting Bull for more videos.`;
-  $("tags").value=`Sitting Bull, ${topic}, facts, history, education, interesting`;
-  $("meta").textContent=`${format==="short"?"Short video":"Long video"} · ${language} · ${tone}`;
-  $("empty").hidden=true; $("result").hidden=false;
-  $("notice").textContent="Draft created. Review and fact-check everything before recording or publishing.";
-  $("outputPanel").scrollIntoView({behavior:"smooth",block:"start"});
+function updatePreview(){if(video.readyState>=2){drawFrame();$('previewPlaceholder').hidden=true;}if(!exporting)raf=requestAnimationFrame(updatePreview);}
+function syncCaption(){$('captionPreview').textContent=$('captionText').value;$('captionPreview').className='caption-preview pos-'+$('captionPosition').value;}
+$('captionText').addEventListener('input',syncCaption);$('captionPosition').addEventListener('change',syncCaption);syncCaption();
+function enableEditor(on){['startRange','endRange','startNumber','endNumber','playClip','resetClip','exportBtn'].forEach(id=>$(id).disabled=!on);}
+$('videoFile').addEventListener('change',e=>loadFile(e.target.files[0]));
+function loadFile(file){if(!file)return;if(!file.type.startsWith('video/')){$('sourceMessage').textContent='Please choose a valid video file.';return;}if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(file);video.src=videoUrl;video.load();$('sourceMessage').textContent=file.name+' · Ready to edit';}
+video.addEventListener('loadedmetadata',()=>{duration=video.duration;$('durationTag').textContent=fmt(duration)+' TOTAL';$('videoStage').classList.add('has-video');$('startRange').max=duration;$('endRange').max=duration;$('startRange').value=0;$('endRange').value=duration;$('startNumber').max=duration;$('endNumber').max=duration;enableEditor(true);range();video.currentTime=0;cancelAnimationFrame(raf);updatePreview();$('exportStatus').textContent='Ready. Choose a section and export.';});
+$('startRange').addEventListener('input',()=>{if(Number($('startRange').value)>=Number($('endRange').value))$('startRange').value=Math.max(0,Number($('endRange').value)-.1);range();});
+$('endRange').addEventListener('input',()=>{if(Number($('endRange').value)<=Number($('startRange').value))$('endRange').value=Math.min(duration,Number($('startRange').value)+.1);range();});
+$('startNumber').addEventListener('change',()=>{$('startRange').value=Math.min(Number($('endRange').value)-.1,Math.max(0,Number($('startNumber').value)||0));range();});
+$('endNumber').addEventListener('change',()=>{$('endRange').value=Math.max(Number($('startRange').value)+.1,Math.min(duration,Number($('endNumber').value)||0));range();});
+$('resetClip').addEventListener('click',()=>{$('startRange').value=0;$('endRange').value=duration;range();});
+$('playClip').addEventListener('click',async()=>{video.pause();video.currentTime=Number($('startRange').value);try{await video.play();}catch(e){$('exportStatus').textContent='Tap play on the video preview to start playback.';}});
+video.addEventListener('timeupdate',()=>{if(video.currentTime>=Number($('endRange').value)&&!video.paused){video.pause();}});
+$('urlInfo').addEventListener('click',()=>{$('sourceMessage').textContent='YouTube links cannot be imported directly in this browser-only version. Please use a video file you own or have permission to edit.';});
+const drop=$('dropzone');['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.borderColor='#a78bfa';}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.borderColor='';}));drop.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+function waitEvent(target,event){return new Promise((resolve,reject)=>{const ok=()=>{cleanup();resolve();},bad=()=>{cleanup();reject(new Error('Video playback failed.'));},cleanup=()=>{target.removeEventListener(event,ok);target.removeEventListener('error',bad);};target.addEventListener(event,ok,{once:true});target.addEventListener('error',bad,{once:true});});}
+$('exportBtn').addEventListener('click',async()=>{
+ if(exporting||!video.src)return;const start=Number($('startRange').value),end=Number($('endRange').value);if(end-start<.2){$('exportStatus').textContent='Choose a clip longer than 0.2 seconds.';return;}
+ if(!window.MediaRecorder||!canvas.captureStream){$('exportStatus').textContent='Video export is not supported in this browser. Try Chrome on desktop.';return;}
+ exporting=true;$('exportBtn').disabled=true;$('playClip').disabled=true;$('exportStatus').textContent='Preparing vertical video…';$('progressBar').style.width='0%';
+ const out=document.createElement('canvas');out.width=720;out.height=1280;const octx=out.getContext('2d');const stream=out.captureStream(30);let audioStream=null;
+ try{if(video.captureStream)audioStream=video.captureStream();else if(video.mozCaptureStream)audioStream=video.mozCaptureStream();if(audioStream)audioStream.getAudioTracks().forEach(t=>stream.addTrack(t));}catch(e){}
+ const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!mime){$('exportStatus').textContent='This browser does not support WebM recording.';exporting=false;$('exportBtn').disabled=false;return;}
+ const chunks=[];let recorder;try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4500000});}catch(e){$('exportStatus').textContent='Could not start video export on this device.';exporting=false;$('exportBtn').disabled=false;return;}
+ recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+ const finished=new Promise(resolve=>recorder.onstop=resolve);
+ try{video.pause();video.currentTime=start;await waitEvent(video,'seeked');drawFrame(octx,out.width,out.height);recorder.start(250);await video.play();let last=0;
+ const render=now=>{if(!exporting)return;if(now-last>20){drawFrame(octx,out.width,out.height);last=now;}const pct=Math.min(100,((video.currentTime-start)/(end-start))*100);$('progressBar').style.width=pct+'%';$('exportStatus').textContent='Rendering clip… '+Math.round(pct)+'%';if(video.currentTime>=end||video.ended){video.pause();recorder.stop();return;}requestAnimationFrame(render);};requestAnimationFrame(render);
+ await finished;const blob=new Blob(chunks,{type:mime});if(!blob.size)throw new Error('No video data was produced.');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ai-clip-studio-'+Date.now()+'.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);$('progressBar').style.width='100%';$('exportStatus').textContent='Export complete! Your WebM clip has been downloaded.';video.currentTime=start;
+ }catch(err){if(recorder.state!=='inactive')recorder.stop();$('exportStatus').textContent=err.message||'Export failed. Please try again.';}
+ finally{exporting=false;$('exportBtn').disabled=false;$('playClip').disabled=false;stream.getTracks().forEach(t=>t.stop());if(audioStream)audioStream.getTracks().forEach(t=>t.stop());}
 });
-$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("script").value);$("copy").textContent="Copied!";}catch(e){$("copy").textContent="Select and copy manually";}});
-$("download").addEventListener("click",()=>{
-  const content=`${$("title").value}\n\n${$("script").value}\n\nDESCRIPTION\n${$("description").value}\n\nTAGS\n${$("tags").value}`;
-  const blob=new Blob([content],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");a.href=url;a.download="sitting-bull-video-draft.txt";a.click();URL.revokeObjectURL(url);
-});
+window.addEventListener('beforeunload',()=>{if(videoUrl)URL.revokeObjectURL(videoUrl);});
