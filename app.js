@@ -157,3 +157,24 @@ stopLiveBtn.addEventListener('click',async()=>{
  try{await liveApi('/api/live/stop',{method:'POST',body:'{}'});setLiveStatus('বন্ধ করার অনুরোধ পাঠানো হয়েছে…');}
  catch(err){setLiveStatus(err.message);}
 });
+
+
+// YouTube OAuth connection flow
+const youtubeConnectBtn=$('youtubeConnectBtn');
+const youtubeConnectStatus=$('youtubeConnectStatus');
+if(youtubeConnectBtn){
+ youtubeConnectBtn.addEventListener('click',async()=>{
+  youtubeConnectBtn.disabled=true;
+  youtubeConnectStatus.textContent='Google connection প্রস্তুত করা হচ্ছে…';
+  try{
+   if(!await configureLiveApi()) throw new Error('Render API Key দেওয়া হয়নি।');
+   const data=await liveApi('/api/youtube/oauth/start');
+   if(!data.authorization_url) throw new Error('Google OAuth URL পাওয়া যায়নি।');
+   youtubeConnectStatus.textContent='Google অনুমোদনের পেজ খুলছে…';
+   window.location.href=data.authorization_url;
+  }catch(err){
+   youtubeConnectStatus.textContent=err.message||'Google কানেকশন শুরু করা যায়নি।';
+   youtubeConnectBtn.disabled=false;
+  }
+ });
+}
