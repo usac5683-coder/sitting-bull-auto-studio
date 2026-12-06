@@ -1,20 +1,25 @@
-# Sitting Bull Auto Studio — starter website
+# AI Clip Studio — browser MVP
 
-A mobile-friendly starter dashboard for planning Sitting Bull YouTube videos. It creates an editable script draft, suggested title, description, and tags, and lets you copy or download the draft.
+A mobile-friendly, browser-based video clipping workspace.
 
-## Publish with GitHub Pages (Android-friendly)
+## Current features
+- Local video file selection (no server upload)
+- Manual start/end clip selection
+- Video preview and vertical 9:16 center-crop preview
+- Editable Bangla/English text overlay
+- Local WebM export using the browser MediaRecorder API
+- Responsive layout for mobile and desktop
 
-1. Open your `sitting-bull-auto-studio` repository on GitHub.
-2. Choose **Add file → Upload files**.
-3. Upload these four files from this ZIP: `index.html`, `style.css`, `app.js`, and `README.md`.
-4. Scroll down and press **Commit changes**.
-5. Open **Settings → Pages**.
-6. Under **Build and deployment**, choose **Deploy from a branch**.
-7. Select branch `main`, folder `/ (root)`, then **Save**.
-8. Wait a few minutes. Your website address will look like `https://YOUR-USERNAME.github.io/sitting-bull-auto-studio/`.
+## Not included yet
+- AI highlight detection
+- Automatic speech recognition / timed subtitles
+- Face tracking and smart reframing
+- Direct YouTube URL downloading/import
+- MP4 encoding, cloud processing, Android APK, or social publishing
 
-## Important limitations
+YouTube links cannot be fetched directly from a static browser app reliably because of platform restrictions and CORS. A future backend should use a lawful, permission-based import workflow and never expose API keys in client-side code.
 
-This is a starter version, not a complete automatic video generator. It creates a script draft only; it does not create an MP4, generate voice/video, or upload to YouTube. Full automatic publishing needs a secure backend, video-rendering service, YouTube Data API access, and Google OAuth consent. Do not put API keys, client secrets, or passwords in this public repository or in browser JavaScript.
+## Run / publish
+This is a static site. Enable GitHub Pages from **Settings → Pages → Deploy from a branch → main (or feature branch) → /(root)**.
 
-Before publishing, verify factual claims and use only visuals/music you own or are licensed to use.
+For local testing, open `index.html` in a modern browser or serve the folder with any static web server. WebM recording and audio capture support vary by browser/device; Chrome desktop is recommended for export.
