@@ -10,7 +10,7 @@ A mobile-friendly browser video editor with a separate optional live-processing 
 The `backend/` service can connect to a public YouTube live stream that the user owns or is explicitly authorized to process. It creates sequential 60-second MP4 segments using yt-dlp and FFmpeg. This first backend version does **not** use an AI model to rank highlights; it automatically segments the stream. YouTube availability, stream formats, account restrictions, and platform terms can prevent capture. Do not use it to copy content without permission.
 
 ### Deploy the backend
-1. In Render, create a new Web Service from this GitHub repository.
+1. Open the [Render Dashboard](https://dashboard.render.com/) and choose **New → Blueprint**. Select this GitHub repository and deploy the blueprint. The service is configured for Singapore.
 2. Choose the repository and use the included `render.yaml` / Dockerfile configuration.
 3. Set a long random value for `APP_API_KEY` in the service environment.
 4. Deploy and wait for the service health check to pass at `https://YOUR-SERVICE.onrender.com/api/health`.
