@@ -30,3 +30,9 @@ YouTube links cannot be fetched directly from a static browser app reliably beca
 This is a static site. Enable GitHub Pages from **Settings → Pages → Deploy from a branch → main → /(root)**.
 
 For local testing, serve the folder with a static web server. Service workers require HTTPS (GitHub Pages qualifies) or localhost.
+
+
+## YouTube Live Clipper UI groundwork
+- Added a YouTube Live link field, URL-format check, permission confirmation, and clear status messaging.
+- This is UI groundwork only. It does not ingest YouTube streams, detect highlights, or export live clips.
+- A separate authorized stream-ingest and video-processing backend is still required.
