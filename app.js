@@ -75,6 +75,8 @@ function validYouTubeLiveUrl(value){
  try{const u=new URL(value);return (['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(u.hostname))&&(u.pathname==='/watch'||u.pathname.startsWith('/live/')||u.hostname==='youtu.be');}catch(e){return false;}
 }
 function setLiveStatus(message){liveStatus.textContent=message;}
+const resetLiveKeyBtn=$('resetLiveKeyBtn');
+if(resetLiveKeyBtn){resetLiveKeyBtn.addEventListener('click',()=>{liveApiKey='';localStorage.removeItem('aiClipLiveApiKey');setLiveStatus('আগের API Key মুছে ফেলা হয়েছে। এবার Start Live Clipping চাপলে নতুন Key চাইবে।');});}
 async function configureLiveApi(){
  if(!liveApiBase){
   liveApiBase='https://ai-clip-studio-live-0yg7.onrender.com';
