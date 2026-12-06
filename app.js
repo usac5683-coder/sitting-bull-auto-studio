@@ -79,8 +79,8 @@ async function configureLiveApi(){
  if(!liveApiBase){
   const value=prompt('তোর Live Backend URL দে (Render deploy করার পর পাওয়া URL):');
   if(!value)return false;
-  liveApiBase=value.trim().replace(/\\/$/,'');
-  if(!/^https:\\/\\//i.test(liveApiBase)){liveApiBase='';setLiveStatus('Backend URL অবশ্যই https:// দিয়ে শুরু হতে হবে।');return false;}
+  liveApiBase=value.trim().replace(/\/+$/,'');
+  if(!liveApiBase.startsWith('https://')){liveApiBase='';setLiveStatus('Backend URL অবশ্যই https:// দিয়ে শুরু হতে হবে।');return false;}
   localStorage.setItem('aiClipLiveApiBase',liveApiBase);
  }
  if(!liveApiKey){
