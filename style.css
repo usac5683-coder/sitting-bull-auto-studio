@@ -10,3 +10,5 @@
 .live-consent{display:flex;align-items:flex-start;gap:9px;color:#cbd5e1;font-size:11px;line-height:1.5;margin:14px 0}
 .live-consent input{accent-color:var(--purple);margin-top:2px}
 .live-status{font-size:11px;line-height:1.6;color:#a9b8d0;background:#0b1422;border:1px solid #344158;border-radius:9px;padding:10px;margin:10px 0 0}
+
+.live-clips{display:grid;gap:8px;margin-top:12px;font-size:11px;color:#dce5f5}.live-clip-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;background:#0b1422;border:1px solid #344158;border-radius:8px}.live-clip-row span{font-size:10px;color:#cbd5e1;overflow-wrap:anywhere}.live-clip-row .btn{padding:7px 10px}
