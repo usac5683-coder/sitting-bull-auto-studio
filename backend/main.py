@@ -1,4 +1,5 @@
 import os
+import secrets
 import re
 import subprocess
 import threading
@@ -7,10 +8,11 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlparse
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, HttpUrl
+from google_auth_oauthlib.flow import Flow
 
 ROOT = Path(os.getenv("CLIP_WORKDIR", "/tmp/ai-clip-studio"))
 ROOT.mkdir(parents=True, exist_ok=True)
@@ -29,6 +31,36 @@ job = {"id": None, "status": "idle", "message": "No live job", "clips": [], "sta
 worker = None
 stop_event = threading.Event()
 processes = []
+
+# YouTube OAuth (server-side). Tokens are held in memory for this MVP; a
+# persistent encrypted token store is required before reliable production use.
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+GOOGLE_REDIRECT_URI = os.getenv(
+    "GOOGLE_REDIRECT_URI",
+    "https://ai-clip-studio-live-0yg7.onrender.com/api/youtube/oauth/callback"
+).strip()
+YOUTUBE_SCOPES = ["https://www.googleapis.com/auth/youtube.upload",
+                  "https://www.googleapis.com/auth/youtube.readonly"]
+oauth_states = {}
+youtube_credentials = None
+
+
+def youtube_oauth_flow(state=None):
+    if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
+        raise HTTPException(status_code=503, detail="YouTube OAuth is not configured. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Render environment variables.")
+    config = {
+        "web": {
+            "client_id": GOOGLE_CLIENT_ID,
+            "client_secret": GOOGLE_CLIENT_SECRET,
+            "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+            "token_uri": "https://oauth2.googleapis.com/token",
+            "redirect_uris": [GOOGLE_REDIRECT_URI],
+        }
+    }
+    flow = Flow.from_client_config(config, scopes=YOUTUBE_SCOPES, state=state)
+    flow.redirect_uri = GOOGLE_REDIRECT_URI
+    return flow
 
 
 class StartRequest(BaseModel):
@@ -114,6 +146,58 @@ def run_capture(video_url: str, job_id: str):
                 proc.terminate()
         if log_file:
             log_file.close()
+
+
+@app.get("/api/youtube/oauth/start")
+def youtube_oauth_start(x_api_key: str | None = Header(default=None)):
+    check_key(x_api_key)
+    flow = youtube_oauth_flow()
+    state = secrets.token_urlsafe(32)
+    oauth_states[state] = time.time()
+    authorization_url, _ = flow.authorization_url(
+        access_type="offline", include_granted_scopes="true", prompt="consent"
+    )
+    return {"authorization_url": authorization_url, "redirect_uri": GOOGLE_REDIRECT_URI}
+
+
+@app.get("/api/youtube/oauth/callback")
+def youtube_oauth_callback(request: Request, state: str = "", error: str | None = None):
+    global youtube_credentials
+    if error:
+        return {"ok": False, "message": "Google authorization was cancelled or denied."}
+    created = oauth_states.pop(state, None)
+    if not created or time.time() - created > 600:
+        raise HTTPException(status_code=400, detail="OAuth state is invalid or expired. Start connection again.")
+    flow = youtube_oauth_flow(state=state)
+    try:
+        flow.fetch_token(authorization_response=str(request.url))
+        youtube_credentials = flow.credentials
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Google OAuth exchange failed: {str(exc)[:300]}")
+    return {
+        "ok": True,
+        "message": "Google account connected for YouTube API access. Token is held temporarily by this server.",
+        "note": "This MVP keeps tokens in memory only. A server restart requires reconnecting."
+    }
+
+
+@app.get("/api/youtube/status")
+def youtube_oauth_status(x_api_key: str | None = Header(default=None)):
+    check_key(x_api_key)
+    return {
+        "configured": bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET),
+        "connected": bool(youtube_credentials and youtube_credentials.valid),
+        "redirect_uri": GOOGLE_REDIRECT_URI,
+        "token_storage": "memory_only"
+    }
+
+
+@app.post("/api/youtube/disconnect")
+def youtube_oauth_disconnect(x_api_key: str | None = Header(default=None)):
+    global youtube_credentials
+    check_key(x_api_key)
+    youtube_credentials = None
+    return {"ok": True, "message": "YouTube account disconnected."}
 
 
 @app.get("/api/health")
