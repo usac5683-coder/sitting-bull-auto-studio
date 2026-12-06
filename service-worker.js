@@ -1,4 +1,4 @@
-const CACHE_NAME = "ai-clip-studio-v7";
+const CACHE_NAME = "ai-clip-studio-v8";
 const APP_SHELL = [
   "./",
   "./index.html",
