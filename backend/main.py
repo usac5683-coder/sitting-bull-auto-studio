@@ -1,6 +1,5 @@
 import os
 import re
-import shutil
 import subprocess
 import threading
 import time
@@ -52,55 +51,53 @@ def run_capture(video_url: str, job_id: str):
     global job, processes
     folder = ROOT / job_id
     folder.mkdir(parents=True, exist_ok=True)
+    downloader = None
+    recorder = None
     try:
         job.update(status="connecting", message="Connecting to the live stream…")
-        # Resolve a single combined stream. This only works for publicly accessible streams
-        # that the account/user is authorized to process.
-        resolve = subprocess.run(
-            ["yt-dlp", "--no-warnings", "--no-playlist", "-f", "best[ext=mp4]/best", "-g", video_url],
-            capture_output=True, text=True, timeout=90
+        # Stream the selected best single-file format through yt-dlp so required
+        # request headers are preserved; only process streams the user may use.
+        downloader = subprocess.Popen(
+            ["yt-dlp", "--no-warnings", "--no-playlist", "-f", "best", "-o", "-", video_url],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
         )
-        if resolve.returncode != 0 or not resolve.stdout.strip():
-            raise RuntimeError((resolve.stderr or "Could not resolve this live stream.")[-700:])
-        stream_url = resolve.stdout.strip().splitlines()[0]
-        if not stream_url.startswith("https://"):
-            raise RuntimeError("The stream URL could not be verified as HTTPS.")
-        job.update(status="recording", message="Live connected. Creating a new 60-second clip segment automatically.")
         output = str(folder / "clip_%05d.mp4")
         cmd = [
-            "ffmpeg", "-hide_banner", "-loglevel", "error", "-i", stream_url,
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-i", "pipe:0",
             "-map", "0:v:0?", "-map", "0:a:0?", "-c", "copy",
             "-f", "segment", "-segment_time", "60", "-reset_timestamps", "1",
             "-segment_format", "mp4", output
         ]
-        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
-        processes = [proc]
+        recorder = subprocess.Popen(cmd, stdin=downloader.stdout, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        downloader.stdout.close()
+        processes = [downloader, recorder]
+        job.update(status="recording", message="Live connected. Creating a new 60-second clip segment automatically.")
         while not stop_event.is_set():
-            if proc.poll() is not None:
-                err = (proc.stderr.read() if proc.stderr else "")[-700:]
-                if proc.returncode not in (0, None):
-                    raise RuntimeError(err or "The live stream ended or FFmpeg stopped.")
+            if recorder.poll() is not None:
+                if recorder.returncode not in (0, None):
+                    raise RuntimeError("The stream stopped or could not be processed. Check that it is live and accessible.")
                 break
+            if downloader.poll() is not None and downloader.returncode not in (0, None):
+                raise RuntimeError("The live source ended or YouTube did not allow this stream to be read.")
             clips = []
             for path in sorted(folder.glob("clip_*.mp4")):
-                # Do not expose the segment while FFmpeg is still writing it.
                 if time.time() - path.stat().st_mtime > 4 and path.stat().st_size > 100_000:
                     clips.append({"name": path.name, "url": f"/api/live/{job_id}/clips/{path.name}", "size": path.stat().st_size})
             job.update(clips=clips, message=f"Live clipping is running. {len(clips)} clip(s) ready.")
             time.sleep(3)
         if stop_event.is_set():
-            for p in processes:
-                if p.poll() is None:
-                    p.terminate()
+            for proc in (recorder, downloader):
+                if proc and proc.poll() is None:
+                    proc.terminate()
             job.update(status="stopped", message="Live clipping stopped. You can download the clips already created.")
         elif job["status"] not in {"error", "stopped"}:
             job.update(status="finished", message="The live stream ended.")
     except Exception as exc:
         job.update(status="error", message=f"Could not clip this stream: {str(exc)[:500]}")
     finally:
-        for p in processes:
-            if p.poll() is None:
-                p.terminate()
+        for proc in (recorder, downloader):
+            if proc and proc.poll() is None:
+                proc.terminate()
 
 
 @app.get("/api/health")
