@@ -87,10 +87,20 @@ async function configureLiveApi(){
  }
  return true;
 }
-async function liveApi(path,options={}){
+async function liveApi(path,options={},retryKey=true){
  const headers={...(options.headers||{}),'Content-Type':'application/json','X-API-Key':liveApiKey};
  const response=await fetch(liveApiBase+path,{...options,headers});
  const data=await response.json().catch(()=>({detail:'Server response পড়া যায়নি।'}));
+ if(response.status===401&&retryKey){
+  liveApiKey='';
+  localStorage.removeItem('aiClipLiveApiKey');
+  const fresh=prompt('API Key ভুল। Render-এর Environment-এ থাকা সঠিক APP_API_KEY দে:');
+  if(fresh&&fresh.trim()){
+   liveApiKey=fresh.trim();
+   localStorage.setItem('aiClipLiveApiKey',liveApiKey);
+   return liveApi(path,options,false);
+  }
+ }
  if(!response.ok)throw new Error(data.detail||('Server error '+response.status));
  return data;
 }
