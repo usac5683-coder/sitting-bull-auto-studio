@@ -54,13 +54,16 @@ def run_capture(video_url: str, job_id: str):
     folder.mkdir(parents=True, exist_ok=True)
     downloader = None
     recorder = None
+    log_file = None
+    log_path = folder / "capture.log"
     try:
+        log_file = open(log_path, "w", encoding="utf-8")
         job.update(status="connecting", message="Connecting to the live stream…")
         # Stream the selected best single-file format through yt-dlp so required
         # request headers are preserved; only process streams the user may use.
         downloader = subprocess.Popen(
             ["yt-dlp", "--no-warnings", "--no-playlist", "-f", "best", "-o", "-", video_url],
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+            stdout=subprocess.PIPE, stderr=log_file
         )
         output = str(folder / "clip_%05d.mp4")
         cmd = [
@@ -69,7 +72,7 @@ def run_capture(video_url: str, job_id: str):
             "-f", "segment", "-segment_time", str(CLIP_SECONDS), "-reset_timestamps", "1",
             "-segment_format", "mp4", output
         ]
-        recorder = subprocess.Popen(cmd, stdin=downloader.stdout, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        recorder = subprocess.Popen(cmd, stdin=downloader.stdout, stdout=subprocess.DEVNULL, stderr=log_file)
         downloader.stdout.close()
         processes = [downloader, recorder]
         job.update(status="recording", message=f"Live connected. Creating a new {CLIP_SECONDS}-second clip segment automatically.")
@@ -94,11 +97,23 @@ def run_capture(video_url: str, job_id: str):
         elif job["status"] not in {"error", "stopped"}:
             job.update(status="finished", message="The live stream ended.")
     except Exception as exc:
-        job.update(status="error", message=f"Could not clip this stream: {str(exc)[:500]}")
+        detail = str(exc)
+        try:
+            if log_file:
+                log_file.flush()
+            if log_path.exists():
+                diagnostic = log_path.read_text(encoding="utf-8", errors="replace")[-1200:].strip()
+                if diagnostic:
+                    detail += " | " + diagnostic
+        except Exception:
+            pass
+        job.update(status="error", message=f"Could not clip this stream: {detail[:1500]}")
     finally:
         for proc in (recorder, downloader):
             if proc and proc.poll() is None:
                 proc.terminate()
+        if log_file:
+            log_file.close()
 
 
 @app.get("/api/health")
