@@ -15,7 +15,8 @@ from pydantic import BaseModel, HttpUrl
 ROOT = Path(os.getenv("CLIP_WORKDIR", "/tmp/ai-clip-studio"))
 ROOT.mkdir(parents=True, exist_ok=True)
 API_KEY = os.getenv("APP_API_KEY", "").strip()
-app = FastAPI(title="AI Clip Studio Live API", version="0.1.0")
+CLIP_SECONDS = min(24, max(20, int(os.getenv("CLIP_SECONDS", "22"))))
+app = FastAPI(title="AI Clip Studio Live API", version="0.2.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -102,7 +103,7 @@ def run_capture(video_url: str, job_id: str):
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "service": "AI Clip Studio Live API"}
+    return {"ok": True, "service": "AI Clip Studio Live API", "clip_seconds": CLIP_SECONDS, "version": app.version}
 
 
 @app.post("/api/live/start")
