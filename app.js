@@ -63,3 +63,20 @@ if(installButton){
 window.addEventListener('appinstalled',()=>{
  if(installButton)installButton.hidden=true;
 });
+
+
+// YouTube Live Clipper UI groundwork only — no stream ingest backend is connected.
+const liveUrlInput=$('liveUrl'),liveStatus=$('liveStatus');
+function validYouTubeLiveUrl(value){
+ try{const u=new URL(value);return (u.hostname==='youtube.com'||u.hostname.endsWith('.youtube.com')||u.hostname==='youtu.be')&&(u.pathname==='/watch'||u.pathname.startsWith('/live/')||u.hostname==='youtu.be');}catch(e){return false;}
+}
+$('checkLiveBtn').addEventListener('click',()=>{
+ const value=liveUrlInput.value.trim();
+ if(!validYouTubeLiveUrl(value)){liveStatus.textContent='সঠিক YouTube ভিডিও/লাইভ লিংক দে।';return;}
+ liveStatus.textContent='লিংকটি YouTube URL হিসেবে ঠিক আছে। কিন্তু এই সংস্করণে লাইভ স্ট্রিম পড়া বা ক্লিপ বানানোর সার্ভার এখনো যুক্ত হয়নি।';
+});
+$('startLiveBtn').addEventListener('click',()=>{
+ if(!validYouTubeLiveUrl(liveUrlInput.value.trim())){liveStatus.textContent='আগে একটি সঠিক YouTube লিংক দে।';return;}
+ if(!$('livePermission').checked){liveStatus.textContent='শুধু নিজের বা ব্যবহারের অনুমতি থাকা লাইভের জন্য সম্মতি বক্সে টিক দে।';return;}
+ liveStatus.textContent='ইন্টারফেস প্রস্তুত, কিন্তু লাইভ ingest/AI processing backend এখনো সংযুক্ত নয়—তাই এখনো ক্লিপ তৈরি হচ্ছে না।';
+});
