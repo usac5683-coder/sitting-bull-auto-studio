@@ -65,18 +65,84 @@ window.addEventListener('appinstalled',()=>{
 });
 
 
-// YouTube Live Clipper UI groundwork only — no stream ingest backend is connected.
+// Live Clipper frontend — connects to the separately deployed FastAPI/FFmpeg service.
 const liveUrlInput=$('liveUrl'),liveStatus=$('liveStatus');
+const liveClips=$('liveClips'), startLiveBtn=$('startLiveBtn'), stopLiveBtn=$('stopLiveBtn');
+let liveApiBase=localStorage.getItem('aiClipLiveApiBase')||'';
+let liveApiKey=localStorage.getItem('aiClipLiveApiKey')||'';
+let livePoller=null, activeLiveJob=null;
 function validYouTubeLiveUrl(value){
- try{const u=new URL(value);return (u.hostname==='youtube.com'||u.hostname.endsWith('.youtube.com')||u.hostname==='youtu.be')&&(u.pathname==='/watch'||u.pathname.startsWith('/live/')||u.hostname==='youtu.be');}catch(e){return false;}
+ try{const u=new URL(value);return (['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(u.hostname))&&(u.pathname==='/watch'||u.pathname.startsWith('/live/')||u.hostname==='youtu.be');}catch(e){return false;}
+}
+function setLiveStatus(message){liveStatus.textContent=message;}
+async function configureLiveApi(){
+ if(!liveApiBase){
+  const value=prompt('তোর Live Backend URL দে (Render deploy করার পর পাওয়া URL):');
+  if(!value)return false;
+  liveApiBase=value.trim().replace(/\\/$/,'');
+  if(!/^https:\\/\\//i.test(liveApiBase)){liveApiBase='';setLiveStatus('Backend URL অবশ্যই https:// দিয়ে শুরু হতে হবে।');return false;}
+  localStorage.setItem('aiClipLiveApiBase',liveApiBase);
+ }
+ if(!liveApiKey){
+  liveApiKey=prompt('Render-এ সেট করা APP_API_KEY দে:')||'';
+  if(!liveApiKey)return false;
+  localStorage.setItem('aiClipLiveApiKey',liveApiKey);
+ }
+ return true;
+}
+async function liveApi(path,options={}){
+ const headers={...(options.headers||{}),'Content-Type':'application/json','X-API-Key':liveApiKey};
+ const response=await fetch(liveApiBase+path,{...options,headers});
+ const data=await response.json().catch(()=>({detail:'Server response পড়া যায়নি।'}));
+ if(!response.ok)throw new Error(data.detail||('Server error '+response.status));
+ return data;
 }
 $('checkLiveBtn').addEventListener('click',()=>{
  const value=liveUrlInput.value.trim();
- if(!validYouTubeLiveUrl(value)){liveStatus.textContent='সঠিক YouTube ভিডিও/লাইভ লিংক দে।';return;}
- liveStatus.textContent='লিংকটি YouTube URL হিসেবে ঠিক আছে। কিন্তু এই সংস্করণে লাইভ স্ট্রিম পড়া বা ক্লিপ বানানোর সার্ভার এখনো যুক্ত হয়নি।';
+ if(!validYouTubeLiveUrl(value)){setLiveStatus('সঠিক YouTube Live URL দে।');return;}
+ setLiveStatus('লিংকের গঠন ঠিক আছে। লাইভ ক্লিপ করতে Backend deploy করা থাকতে হবে।');
 });
-$('startLiveBtn').addEventListener('click',()=>{
- if(!validYouTubeLiveUrl(liveUrlInput.value.trim())){liveStatus.textContent='আগে একটি সঠিক YouTube লিংক দে।';return;}
- if(!$('livePermission').checked){liveStatus.textContent='শুধু নিজের বা ব্যবহারের অনুমতি থাকা লাইভের জন্য সম্মতি বক্সে টিক দে।';return;}
- liveStatus.textContent='ইন্টারফেস প্রস্তুত, কিন্তু লাইভ ingest/AI processing backend এখনো সংযুক্ত নয়—তাই এখনো ক্লিপ তৈরি হচ্ছে না।';
+function renderLiveClips(clips){
+ liveClips.replaceChildren();
+ if(!clips||!clips.length)return;
+ const heading=document.createElement('b');heading.textContent='তৈরি হওয়া ক্লিপ';liveClips.append(heading);
+ clips.forEach(clip=>{
+  const row=document.createElement('div');row.className='live-clip-row';
+  const label=document.createElement('span');label.textContent=clip.name+' · '+Math.round(clip.size/1024)+' KB';
+  const button=document.createElement('button');button.className='btn secondary';button.type='button';button.textContent='Download';
+  button.addEventListener('click',async()=>{
+   try{const response=await fetch(liveApiBase+clip.url,{headers:{'X-API-Key':liveApiKey}});if(!response.ok)throw new Error('Download failed');const blob=await response.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=clip.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+   catch(err){setLiveStatus(err.message);}
+  });
+  row.append(label,button);liveClips.append(row);
+ });
+}
+async function pollLiveStatus(){
+ try{
+  const data=await liveApi('/api/live/status');
+  activeLiveJob=data.id;
+  setLiveStatus(data.message||data.status);
+  renderLiveClips(data.clips||[]);
+  const running=['queued','connecting','recording'].includes(data.status);
+  stopLiveBtn.disabled=!running;startLiveBtn.disabled=running;
+  if(!running&&livePoller){clearInterval(livePoller);livePoller=null;}
+ }catch(err){setLiveStatus('Status পাওয়া যাচ্ছে না: '+err.message);}
+}
+startLiveBtn.addEventListener('click',async()=>{
+ const value=liveUrlInput.value.trim();
+ if(!validYouTubeLiveUrl(value)){setLiveStatus('আগে সঠিক YouTube Live link দে।');return;}
+ if(!$('livePermission').checked){setLiveStatus('শুধু নিজের বা অনুমতি থাকা লাইভের জন্য checkbox-এ টিক দে।');return;}
+ if(!await configureLiveApi())return;
+ startLiveBtn.disabled=true;setLiveStatus('Backend-এর সঙ্গে যোগাযোগ হচ্ছে…');
+ try{
+  const data=await liveApi('/api/live/start',{method:'POST',body:JSON.stringify({url:value,permission_confirmed:true})});
+  activeLiveJob=data.id;setLiveStatus(data.message||'লাইভ শুরু হচ্ছে…');
+  stopLiveBtn.disabled=false;
+  await pollLiveStatus();
+  if(!livePoller)livePoller=setInterval(pollLiveStatus,8000);
+ }catch(err){startLiveBtn.disabled=false;setLiveStatus('শুরু করা যায়নি: '+err.message);}
+});
+stopLiveBtn.addEventListener('click',async()=>{
+ try{await liveApi('/api/live/stop',{method:'POST',body:'{}'});setLiveStatus('বন্ধ করার অনুরোধ পাঠানো হয়েছে…');}
+ catch(err){setLiveStatus(err.message);}
 });
