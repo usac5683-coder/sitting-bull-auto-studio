@@ -65,13 +65,13 @@ def run_capture(video_url: str, job_id: str):
         cmd = [
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-i", "pipe:0",
             "-map", "0:v:0?", "-map", "0:a:0?", "-c", "copy",
-            "-f", "segment", "-segment_time", "60", "-reset_timestamps", "1",
+            "-f", "segment", "-segment_time", "22", "-reset_timestamps", "1",
             "-segment_format", "mp4", output
         ]
         recorder = subprocess.Popen(cmd, stdin=downloader.stdout, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         downloader.stdout.close()
         processes = [downloader, recorder]
-        job.update(status="recording", message="Live connected. Creating a new 60-second clip segment automatically.")
+        job.update(status="recording", message="Live connected. Creating a new 22-second clip segment automatically.")
         while not stop_event.is_set():
             if recorder.poll() is not None:
                 if recorder.returncode not in (0, None):
