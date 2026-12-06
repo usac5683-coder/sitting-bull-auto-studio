@@ -68,7 +68,7 @@ window.addEventListener('appinstalled',()=>{
 // Live Clipper frontend — connects to the separately deployed FastAPI/FFmpeg service.
 const liveUrlInput=$('liveUrl'),liveStatus=$('liveStatus');
 const liveClips=$('liveClips'), startLiveBtn=$('startLiveBtn'), stopLiveBtn=$('stopLiveBtn');
-let liveApiBase=localStorage.getItem('aiClipLiveApiBase')||'';
+let liveApiBase=localStorage.getItem('aiClipLiveApiBase')||'https://ai-clip-studio-live-0yg7.onrender.com';
 let liveApiKey=localStorage.getItem('aiClipLiveApiKey')||'';
 let livePoller=null, activeLiveJob=null;
 function validYouTubeLiveUrl(value){
@@ -77,10 +77,7 @@ function validYouTubeLiveUrl(value){
 function setLiveStatus(message){liveStatus.textContent=message;}
 async function configureLiveApi(){
  if(!liveApiBase){
-  const value=prompt('তোর Live Backend URL দে (Render deploy করার পর পাওয়া URL):');
-  if(!value)return false;
-  liveApiBase=value.trim().replace(/\/+$/,'');
-  if(!liveApiBase.startsWith('https://')){liveApiBase='';setLiveStatus('Backend URL অবশ্যই https:// দিয়ে শুরু হতে হবে।');return false;}
+  liveApiBase='https://ai-clip-studio-live-0yg7.onrender.com';
   localStorage.setItem('aiClipLiveApiBase',liveApiBase);
  }
  if(!liveApiKey){
@@ -97,10 +94,12 @@ async function liveApi(path,options={}){
  if(!response.ok)throw new Error(data.detail||('Server error '+response.status));
  return data;
 }
-$('checkLiveBtn').addEventListener('click',()=>{
+$('checkLiveBtn').addEventListener('click',async()=>{
  const value=liveUrlInput.value.trim();
  if(!validYouTubeLiveUrl(value)){setLiveStatus('সঠিক YouTube Live URL দে।');return;}
- setLiveStatus('লিংকের গঠন ঠিক আছে। লাইভ ক্লিপ করতে Backend deploy করা থাকতে হবে।');
+ setLiveStatus('Backend পরীক্ষা হচ্ছে…');
+ try{const response=await fetch('https://ai-clip-studio-live-0yg7.onrender.com/api/health');const data=await response.json();if(!response.ok||!data.ok)throw new Error('Backend unavailable');liveApiBase='https://ai-clip-studio-live-0yg7.onrender.com';localStorage.setItem('aiClipLiveApiBase',liveApiBase);setLiveStatus('Backend চালু আছে! এবার Start Live Clipping চাপ। প্রথমবার Render APP_API_KEY চাইবে।');}
+ catch(err){setLiveStatus('Backend এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা কর।');}
 });
 function renderLiveClips(clips){
  liveClips.replaceChildren();
