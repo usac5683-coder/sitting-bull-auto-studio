@@ -4,10 +4,15 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#090d18">
   <meta name="description" content="AI Clip Studio — create vertical short clips from your videos.">
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AI Clip Studio">
   <title>AI Clip Studio</title><link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topbar"><a class="brand" href="#"><span class="brand-icon">✂</span><span><b>AI CLIP</b><small>STUDIO</small></span></a><span class="local-badge"><i></i> Browser workspace</span></header>
+<header class="topbar"><a class="brand" href="#"><span class="brand-icon">✂</span><span><b>AI CLIP</b><small>STUDIO</small></span></a><div class="header-actions"><button id="installBtn" class="btn install-btn" hidden>＋ Install app</button><span class="local-badge"><i></i> Browser workspace</span></div></header>
 <main class="shell">
   <section class="hero"><div><p class="eyebrow">CREATE · EDIT · EXPORT</p><h1>Turn long videos into<br><em>scroll-stopping clips.</em></h1><p class="sub">Upload a video, choose the best moment, frame it vertically and export a short clip.</p></div><div class="hero-mark">9:16</div></section>
   <section class="workspace">
@@ -43,4 +48,9 @@
   </section>
   <footer>AI Clip Studio <span>·</span> Free browser MVP <span>·</span> Made for creators</footer>
 </main><script src="app.js"></script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
+}
+</script>
 </body></html>

@@ -42,3 +42,24 @@ $('exportBtn').addEventListener('click',async()=>{
  finally{exporting=false;$('exportBtn').disabled=false;$('playClip').disabled=false;stream.getTracks().forEach(t=>t.stop());if(audioStream)audioStream.getTracks().forEach(t=>t.stop());}
 });
 window.addEventListener('beforeunload',()=>{if(videoUrl)URL.revokeObjectURL(videoUrl);});
+
+
+let deferredInstallPrompt=null;
+const installButton=$('installBtn');
+window.addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault();
+ deferredInstallPrompt=event;
+ if(installButton)installButton.hidden=false;
+});
+if(installButton){
+ installButton.addEventListener('click',async()=>{
+  if(!deferredInstallPrompt)return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt=null;
+  installButton.hidden=true;
+ });
+}
+window.addEventListener('appinstalled',()=>{
+ if(installButton)installButton.hidden=true;
+});

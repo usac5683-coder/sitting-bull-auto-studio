@@ -9,6 +9,13 @@ A mobile-friendly, browser-based video clipping workspace.
 - Editable Bangla/English text overlay
 - Local WebM export using the browser MediaRecorder API
 - Responsive layout for mobile and desktop
+- Progressive Web App (PWA) manifest, install prompt and offline app-shell cache
+
+## Install and offline notes
+- Open the site in a supported browser and use **Install app** or **Add to Home screen**.
+- The app shell (HTML, CSS, JavaScript, manifest and icon) is cached for repeat/offline opening after the first successful load.
+- Video files are not cached by the service worker; select a local video again when needed.
+- Export support varies by mobile browser. Keep the app open during export.
 
 ## Not included yet
 - AI highlight detection
@@ -20,6 +27,6 @@ A mobile-friendly, browser-based video clipping workspace.
 YouTube links cannot be fetched directly from a static browser app reliably because of platform restrictions and CORS. A future backend should use a lawful, permission-based import workflow and never expose API keys in client-side code.
 
 ## Run / publish
-This is a static site. Enable GitHub Pages from **Settings → Pages → Deploy from a branch → main (or feature branch) → /(root)**.
+This is a static site. Enable GitHub Pages from **Settings → Pages → Deploy from a branch → main → /(root)**.
 
-For local testing, open `index.html` in a modern browser or serve the folder with any static web server. WebM recording and audio capture support vary by browser/device; Chrome desktop is recommended for export.
+For local testing, serve the folder with a static web server. Service workers require HTTPS (GitHub Pages qualifies) or localhost.
