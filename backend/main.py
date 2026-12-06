@@ -62,7 +62,7 @@ def run_capture(video_url: str, job_id: str):
         # Stream the selected best single-file format through yt-dlp so required
         # request headers are preserved; only process streams the user may use.
         downloader = subprocess.Popen(
-            ["yt-dlp", "--no-warnings", "--no-playlist", "-f", "best", "-o", "-", video_url],
+            ["yt-dlp", "--verbose", "--no-playlist", "--js-runtimes", "node", "-f", "best", "-o", "-", video_url],
             stdout=subprocess.PIPE, stderr=log_file
         )
         output = str(folder / "clip_%05d.mp4")
